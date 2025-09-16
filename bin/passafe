@@ -1,0 +1,26 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+
+require __DIR__ . '/../vendor/autoload.php';
+
+
+use Symfony\Component\Console\Application;
+use Passafe\Commands\InitCommand;
+use Passafe\Commands\AddCommand;
+use Passafe\Commands\ShowCommand;
+
+
+// Ensure sodium (native or polyfill) is available
+if (!function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) {
+fwrite(STDERR, "libsodium functions not available.\n");
+exit(1);
+}
+
+
+$application = new Application('passafe', '0.1.0');
+$application->add(new InitCommand());
+$application->add(new AddCommand());
+$application->add(new ShowCommand());
+$application->run();
