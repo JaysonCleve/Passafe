@@ -77,6 +77,70 @@ final class Vault
         @chmod($this->path, 0600);
     }
 
+    public function load(string $masterPassword): array
+    {
+        if (!$this->exists()) {
+            throw new \RuntimeException('Vault not found at ' . $this->path);
+        }
+
+        $raw = file_get_contents($this->path);
+        if ($raw === false) {
+            throw new \RuntimeException('Cannot read vault file: ' . $this->path);
+        }
+
+        $meta = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+
+        $salt       = base64_decode($meta['salt'], true);
+        $nonce      = base64_decode($meta['nonce'], true);
+        $ciphertext = base64_decode($meta['ciphertext'], true);
+        $aad        = $meta['aad'] ?? ('passafe-v' . ($meta['v'] ?? self::VERSION));
+
+        $key = $this->deriveKey($masterPassword, $salt);
+        try {
+            $plaintext = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($ciphertext, $aad, $nonce, $key);
+        } finally {
+            sodium_memzero($key);
+        }
+
+        if ($plaintext === false) {
+            throw new \RuntimeException('Wrong master password or corrupted vault.');
+        }
+
+        $data = json_decode($plaintext, true, 512, JSON_THROW_ON_ERROR);
+        return $data;
+    }
+
+    public function save(string $masterPassword, array $data): void
+    {
+        $raw = file_get_contents($this->path);
+        if ($raw === false) {
+            throw new \RuntimeException('Cannot read vault file: ' . $this->path);
+        }
+
+        $meta = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+
+        $salt = base64_decode($meta['salt'], true);
+        $aad  = $meta['aad'] ?? ('passafe-v' . ($meta['v'] ?? self::VERSION));
+
+        $key       = $this->deriveKey($masterPassword, $salt);
+        $nonce     = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+        $plaintext = json_encode($data, JSON_THROW_ON_ERROR);
+
+        try {
+            $ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plaintext, $aad, $nonce, $key);
+        } finally {
+            sodium_memzero($key);
+            sodium_memzero($plaintext);
+        }
+
+        $meta['nonce']      = base64_encode($nonce);
+        $meta['ciphertext'] = base64_encode($ciphertext);
+
+        $bytes = file_put_contents($this->path, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        if ($bytes === false) {
+            throw new \RuntimeException('Failed to write vault file: ' . $this->path);
+        }
+    }
 
     private function deriveKey(string $password, string $salt): string
     {
