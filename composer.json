@@ -1,0 +1,22 @@
+{
+    "name": "passafe/passafe",
+    "description": "Local encrypted CLI password vault (PHAR)",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "symfony/console": "^7.1",
+        "paragonie/sodium_compat": "^1.20"
+    },
+    "autoload": {
+        "psr-4": {
+            "Passafe\\": "src/"
+        }
+    },
+    "bin": ["bin/passafe"],
+    "scripts": {
+        "build-phar": "php -d phar.readonly=0 build-phar.php"
+    },
+    "suggest": {
+        "ext-sodium": "Provides fast crypto primitives; sodium_compat will polyfill if missing."
+    }
+}
