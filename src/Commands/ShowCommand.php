@@ -23,26 +23,34 @@ class ShowCommand extends Command
             ->addArgument('path', InputArgument::OPTIONAL, 'Vault-Pfad (optional)');
     }
 
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = (string)$input->getArgument('name');
         $path = $input->getArgument('path');
-        $vault = new Vault(is_string($path) ? $path : null);
 
+        if ($name === '') {
+            $output->writeln('<error>Name (Service) ist erforderlich.</error>');
+            return Command::FAILURE;
+        }
+
+        $vault = new Vault(is_string($path) ? $path : null);
 
         if (!$vault->exists()) {
             $output->writeln('<error>Vault existiert nicht. Bitte zuerst "init" ausführen.</error>');
             return Command::FAILURE;
         }
 
-
         $helper = $this->getHelper('question');
         $qMaster = new Question('Master-Passwort: ');
         $qMaster->setHidden(true)->setHiddenFallback(false);
         $master = (string)$helper->ask($input, $output, $qMaster);
 
+        if ($master === '') {
+            $output->writeln('<error>Master-Passwort darf nicht leer sein.</error>');
+            return Command::FAILURE;
+        }
 
+        // Vault laden
         try {
             $data = $vault->load($master);
         } catch (\Throwable $e) {
@@ -50,14 +58,23 @@ class ShowCommand extends Command
             return Command::FAILURE;
         }
 
-
         $entries = $data['entries'] ?? [];
         if (!array_key_exists($name, $entries)) {
             $output->writeln('<comment>Kein Eintrag gefunden:</comment> ' . $name);
-            return Command::SUCCESS;
+            return Command::SUCCESS; // bewusst SUCCESS: kein harter Fehler
         }
 
-
         $entry = $entries[$name];
+        $user  = $entry['user'] ?? null;
+        $pw    = $entry['password'] ?? '';
+
+        $output->writeln('Name : <info>' . $name . '</info>');
+        if (is_string($user) && $user !== '') {
+            $output->writeln('User : <info>' . $user . '</info>');
+        }
+        $output->writeln('Pass : <info>' . $pw . '</info>');
+
+        return Command::SUCCESS; // <- wichtig: Methode immer mit int beenden
     }
+
 }
