@@ -59,4 +59,16 @@ final class Vault
 
 
     }
+    private function deriveKey(string $password, string $salt): string
+    {
+        return sodium_crypto_pwhash(
+            SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES,
+            $password,
+            $salt,
+            SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE,
+            SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE,
+            SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13
+        );
+    }
+
 }
