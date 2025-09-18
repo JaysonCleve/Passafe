@@ -21,6 +21,9 @@ if (!function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) {
 
 
 $application = new PassafeApplication('passafe', '0.1.0');
+
+$application->setDefaultCommand("help");
+
 $application->add(new AddCommand());
 $application->add(new InitCommand());
 $application->add(new ShowCommand());
