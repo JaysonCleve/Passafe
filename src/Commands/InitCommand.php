@@ -14,12 +14,18 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
 
 
-#[AsCommand(name: 'init', description: 'Initialisiere eine neue verschlüsselte Vault-Datei')]
+#[AsCommand(name: 'init', description: 'Initialise a new encrypted vault')]
 class InitCommand extends Command
 {
     protected function configure(): void
     {
         $this->addArgument('path', InputArgument::OPTIONAL, 'Pfad zur Vault-Datei (optional)');
+        $this->setHelp(
+            'The init command creates a new encrypted vault file under ~/.passafe.
+It will ask you for a master password to encrypt the vault REMEMBER IT.
+The master password will not be stored anywhere and cannot be recovered.
+The master password is required to use all the other commands.'
+        );
     }
 
 
